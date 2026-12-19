@@ -1,0 +1,1 @@
+{"name":"Tesla standalone test","short_name":"Tesla test","start_url":"./fullscreen-test.html?mode=standalone","scope":"./","display":"standalone","background_color":"#101820","theme_color":"#101820","icons":[{"src":"./test-icon.svg","sizes":"any","type":"image/svg+xml"}]}
