@@ -23,13 +23,14 @@ header{display:none!important}main{display:block;position:relative;isolation:iso
 #routeDock{position:absolute;z-index:5;bottom:31px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:6px;box-shadow:var(--shadow);max-width:calc(100% - 120px);overflow:auto;white-space:nowrap}#routeDock button{min-height:39px;font-size:13px;padding:7px 10px;border-radius:9px;flex-shrink:0}#routeDock #cancelRoute{font-size:22px;min-width:40px;padding:0 10px;line-height:1}#routeDock #fitBtn{font-size:20px;min-width:40px;padding:0 9px}#routeDock #simControls{display:flex;flex-wrap:nowrap;gap:4px;margin:0!important}#routeDock #simControls button{min-width:0;flex:none}
 #pointActions{position:absolute;z-index:6;display:flex;gap:5px;align-items:center;padding:6px;background:var(--panel);border:1px solid var(--border);border-radius:13px;box-shadow:var(--shadow);max-width:calc(100% - 20px)}#pointActions button{font-size:14px;min-height:40px;padding:7px 9px;white-space:nowrap}#pointActions button:last-child{font-size:21px;line-height:1;padding:0 8px}#turnMini{position:absolute;top:18px;left:16px;z-index:5;display:flex;align-items:center;gap:8px;background:var(--panel);padding:9px 13px;border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--border)}#turnMini .maneuver-icon{font-size:30px;min-width:30px}#turnMini .maneuver-distance{font-size:20px;line-height:1;margin:0}body.navigating #turnMini .maneuver-icon{font-size:30px}body.navigating #turnMini .maneuver-distance{font-size:20px}#attribution{z-index:5;opacity:.9;font-size:10px}
 @media(max-width:720px){#searchOverlay{top:10px;width:calc(100% - 24px)}#searchOverlay #searchForm{height:48px}#searchOverlay #searchForm input{font-size:16px;min-height:46px}#map-top{top:64px;width:calc(100% - 30px)}.map-controls{right:10px;bottom:30px;gap:5px}.map-controls .icon,.map-controls .zoom-box button{width:42px;height:42px;min-height:42px}#routeDock{bottom:30px;left:10px;transform:none;max-width:calc(100% - 72px)}#routeDock button{font-size:12px;padding:6px 8px}#turnMini{top:116px;left:10px}#attribution{font-size:9px}}@media(max-height:470px){.map-controls{bottom:24px;gap:4px}.map-controls .icon,.map-controls .zoom-box button{height:37px;width:37px;min-height:37px}#turnMini{top:80px}#routeDock{bottom:24px}}@media(min-width:721px) and (max-width:1110px){#turnMini{top:80px;left:16px}}
+/* QR pairing and live status */#pairIndicator{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);white-space:nowrap}.pair-indicator .dot{width:8px;height:8px}.pair-indicator.connected{color:#16864a}.pair-indicator.connected .dot{background:#20a45b}.pair-indicator.waiting .dot{background:#d09c20}.pair-indicator.offline .dot{background:#d14b40}.relay-status-row{display:flex;align-items:center;gap:8px;margin:8px 0}.relay-status-row .dot{width:10px;height:10px}#pairQr{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:18px}#pairQr[hidden]{display:none}#pairQr .qr-card{width:min(360px,100%);background:var(--panel);color:var(--ink);border:1px solid var(--border);border-radius:18px;padding:20px;text-align:center;box-shadow:var(--shadow)}#pairQr h2{font-size:19px;margin:0 0 8px}#pairQr p{color:var(--sub);line-height:1.45;margin:8px 0}#pairQrCode{font-size:23px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums}#pairQrImage{width:220px;height:220px;margin:12px auto;background:#fff;padding:8px;border-radius:12px}#pairQrImage img{width:100%;height:100%;display:block}#pairQr .buttons{margin-top:12px}@media(max-width:720px){#pairIndicator{font-size:10px;gap:4px}.pair-indicator .dot{width:7px;height:7px}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
  <div class="brand"><div class="brandmark" aria-hidden="true">⌁</div><h1>Tesla <span>Lite Map</span></h1></div>
- <div class="top-actions"><div class="gps-status" aria-live="polite"><i id="gpsDot" class="dot"></i><span id="gpsText">GPS</span></div><span id="clock" class="clock"></span></div>
+ <div class="top-actions"><div id="pairIndicator" class="pair-indicator waiting" title="მეორე მოწყობილობის კავშირის სტატუსი"><i id="pairDot" class="dot wait"></i><span id="pairText">აპის მოლოდინი</span></div><div class="gps-status" aria-live="polite"><i id="gpsDot" class="dot"></i><span id="gpsText">GPS</span></div><span id="clock" class="clock"></span></div>
 </header>
 <main>
 <div id="searchOverlay">
@@ -63,7 +64,2433 @@ header{display:none!important}main{display:block;position:relative;isolation:iso
 </div>
 </main>
 </div>
-<div id="settings" hidden><div class="settings-content" role="dialog" aria-modal="true" aria-label="პარამეტრები"><div class="summary-line"><h2>პარამეტრები</h2><button id="closeSettings" class="manual-close" aria-label="დახურვა">×</button></div><p>სერვისები გამოიყენება მხოლოდ საჭიროებისას. მარშრუტის კოორდინატები და ძიება ეგზავნება შესაბამის სერვისს. ლოკალური სესია ინახება ამ მოწყობილობაში.</p><label for="tileUrl">Raster რუკის URL ({z}, {x}, {y})</label><input id="tileUrl" spellcheck="false"><label for="searchUrl">Photon ძიების URL</label><input id="searchUrl" spellcheck="false"><label for="routeUrl">OSRM route URL (მაგ. /route/v1/driving/)</label><input id="routeUrl" spellcheck="false"><label class="checkrow"><input type="checkbox" id="gpsEnabled"> GPS ავტომატურად ჩაირთოს</label><label class="checkrow"><input type="checkbox" id="rerouteEnabled"> აცდენისას ავტომატური გადათვლა</label><label for="relayCode">კოორდინატების გადაცემა Tesla-ს რუკაზე</label><div class="buttons"><input id="relayCode" type="text" inputmode="numeric" maxlength="15" pattern="[0-9]{15}" placeholder="15-ნიშნა pairing კოდი" autocomplete="off" spellcheck="false"><button id="generateRelay">კოდის შექმნა</button><button id="saveRelay" class="primary">დაკავშირება</button></div><p id="relayStatus" class="small">ორივე მოწყობილობაზე შეიყვანე ერთი და იგივე 15-ნიშნა კოდი.</p><p id="diagnostics" class="small"></p><div class="buttons"><button id="saveSettings" class="primary">შენახვა</button><button id="restoreDefaults">საწყისი</button><button id="reloadTiles">რუკის განახლება</button></div><button id="clearSession" class="danger full">სესიის გასუფთავება</button><p class="small"><a href="https://operations.osmfoundation.org/policies/tiles/" target="_blank" rel="noopener">რუკის გამოყენების წესები</a> · <a href="https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server" target="_blank" rel="noopener">OSRM წესები</a>. საჯარო სატესტო სერვისები გარანტირებული არ არის.</p></div></div>
+<div id="settings" hidden><div class="settings-content" role="dialog" aria-modal="true" aria-label="პარამეტრები"><div class="summary-line"><h2>პარამეტრები</h2><button id="closeSettings" class="manual-close" aria-label="დახურვა">×</button></div><p>სერვისები გამოიყენება მხოლოდ საჭიროებისას. მარშრუტის კოორდინატები და ძიება ეგზავნება შესაბამის სერვისს. ლოკალური სესია ინახება ამ მოწყობილობაში.</p><label for="tileUrl">Raster რუკის URL ({z}, {x}, {y})</label><input id="tileUrl" spellcheck="false"><label for="searchUrl">Photon ძიების URL</label><input id="searchUrl" spellcheck="false"><label for="routeUrl">OSRM route URL (მაგ. /route/v1/driving/)</label><input id="routeUrl" spellcheck="false"><label class="checkrow"><input type="checkbox" id="gpsEnabled"> GPS ავტომატურად ჩაირთოს</label><label class="checkrow"><input type="checkbox" id="rerouteEnabled"> აცდენისას ავტომატური გადათვლა</label><label for="relayCode">ტელეფონთან კავშირი · 15-ნიშნა კოდი</label><div class="buttons"><input id="relayCode" type="text" inputmode="numeric" maxlength="15" pattern="[0-9]{15}" placeholder="15 ციფრი" autocomplete="off" spellcheck="false"><button id="generateRelay">ახალი კოდი + QR</button><button id="saveRelay" class="primary">QR / დაკავშირება</button><button id="scanRelay" hidden>კამერით სკანირება</button></div><div class="relay-status-row"><i id="relayDot" class="dot wait"></i><p id="relayStatus" class="small" style="margin:0">მეორე მოწყობილობის მოლოდინი</p></div><p class="small">Tesla-ს რუკაზე შექმენი კოდი და QR. ამ აპში დაასკანერე QR. QR შეიცავს მხოლოდ კავშირის 15 ციფრს.</p><p id="diagnostics" class="small"></p><div class="buttons"><button id="saveSettings" class="primary">შენახვა</button><button id="restoreDefaults">საწყისი</button><button id="reloadTiles">რუკის განახლება</button></div><button id="clearSession" class="danger full">სესიის გასუფთავება</button><p class="small"><a href="https://operations.osmfoundation.org/policies/tiles/" target="_blank" rel="noopener">რუკის გამოყენების წესები</a> · <a href="https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server" target="_blank" rel="noopener">OSRM წესები</a>. საჯარო სატესტო სერვისები გარანტირებული არ არის.</p></div></div><div id="pairQr" hidden><div class="qr-card" role="dialog" aria-modal="true" aria-labelledby="pairQrTitle"><h2 id="pairQrTitle">აპის დაკავშირება</h2><p>დაასკანერე QR ამ Android აპით. QR შეიცავს მხოლოდ დაწყვილების 15 ციფრს.</p><div id="pairQrImage" aria-label="დაწყვილების QR კოდი"></div><div id="pairQrCode"></div><div class="buttons"><button id="closePairQr" class="primary">დახურვა</button></div></div></div>
+<script>
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '
+var VERSION=1, KEY='tesla-lite-map-v1', ROUTE_KEY='tesla-lite-map-route-v1', TILE=256, MIN_Z=3, MAX_Z=18, MAX_LAT=85.05112878, R=6371008.8, DEG=Math.PI/180;
+var DEFAULTS={tile:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',search:'https://photon.komoot.io/api/',route:'https://router.project-osrm.org/route/v1/driving/'};
+var RELAY_URL='https://navigation-d77af-default-rtdb.europe-west1.firebasedatabase.app',relayCode='',relayPin='',relayApplying=false,externalAutoStart=false,externalRoutePending=false,relayPresenceTimer=0,relayPeerOnline=false;
+var $=function(id){return document.getElementById(id);}, map=$('map'), tiles=$('tiles'), canvas=$('overlay'), ctx=canvas.getContext('2d');
+var s={center:[41.644,41.651],zoom:13,night:false,follow:true,gpsEnabled:true,reroute:true,manual:null,dest:null,route:null,navigating:false,arrived:false,progress:0,config:{tile:DEFAULTS.tile,search:DEFAULTS.search,route:DEFAULTS.route}};
+var fix=null,watch=null,watchHigh=false,lastFixProcessed=0,lastGpsError='',fixExpiry=null,lastRouteAt=0,offCount=0,lastProgressIndex=0,lastProgressAt=0,routePending=false,routeRequest=null,searchRequest=null,lastSearchAt=0,searchCache=[],searchSerial=0,routeSerial=0,saveTimer=null,noticeTimer=null,savedStatus='',persistedRoute=null,skipSave=false;
+var flatMode=false,flatTiles={},flatCount=0,flatGeneration=0,flatFailed=0;var selectedMapPoint=null,glMap=null,glMode=false,glLoading=false,glReady=false,glLibLoading=false,glLibraryWaiters=[],glInitTimer=null,glSerial=0,glRouteRef=null,glPointKey='',glMapInteracting=false;var W=0,H=0,view=null,tileNodes={},raf=0,pick=null,drag=null,pointers={},pinch=null,lastWheel=0,failedTiles=0,loadedTiles=0;
+function finite(n){return typeof n==='number'&&isFinite(n);}function clamp(n,a,b){return Math.max(a,Math.min(b,n));}function wrap(v,n){return((v%n)+n)%n;}function lonWrap(v){return wrap(v+180,360)-180;}function validCoord(p){return Array.isArray(p)&&p.length===2&&finite(p[0])&&finite(p[1])&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90;}function point(p){return [lonWrap(p[0]),clamp(p[1],-MAX_LAT,MAX_LAT)];}function safeLabel(v){return String(v||'').slice(0,240);}function validPlace(p){return p&&validCoord(p.coord)&&typeof p.label==='string';}
+function validService(v){return typeof v==='string'&&/^https:\/\/[^\s]+$/i.test(v)&&v.length<500;}
+function fromStore(){try{var v=JSON.parse(localStorage.getItem(KEY)||'null');if(!v||v.version!==VERSION)return;if(validCoord(v.center))s.center=point(v.center);if(finite(v.zoom))s.zoom=clamp(Math.round(v.zoom),MIN_Z,MAX_Z);['night','follow','gpsEnabled','reroute'].forEach(function(k){if(typeof v[k]==='boolean')s[k]=v[k];});if(validPlace(v.manual))s.manual={coord:point(v.manual.coord),label:safeLabel(v.manual.label)};if(validPlace(v.dest))s.dest={coord:point(v.dest.coord),label:safeLabel(v.dest.label)};if(v.config){Object.keys(DEFAULTS).forEach(function(k){if(validService(v.config[k])&&(k!=='tile'||/\{z\}/.test(v.config[k])&&/\{x\}/.test(v.config[k])&&/\{y\}/.test(v.config[k])))s.config[k]=v.config[k];});}var stored=v.route||null;if(v.routeTime){try{var candidate=JSON.parse(localStorage.getItem(ROUTE_KEY)||'null');if(candidate&&candidate.created===v.routeTime)stored=candidate;}catch(_){} }if(s.dest&&validStoredRoute(stored)){s.route=stored;persistedRoute=v.routeTime?stored:null;s.navigating=!v.simulating&&!!v.navigating;s.arrived=!v.simulating&&!!v.arrived;s.progress=!v.simulating&&finite(v.progress)?Math.max(0,v.progress):0;}savedStatus='სესია აღდგენილია';}catch(e){savedStatus='შენახული სესია მიუწვდომელია';}}
+function validStoredRoute(r){if(!r||!Array.isArray(r.points)||r.points.length<2||r.points.length>100000||!r.points.every(validCoord)||!Array.isArray(r.steps)||!r.steps.length||r.steps.length>10000||!finite(r.distance)||r.distance<0||!finite(r.duration)||r.duration<0||!validCoord(r.origin))return false;return r.steps.every(function(t){return t&&finite(t.i)&&t.i>=0&&t.i<r.points.length&&Math.floor(t.i)===t.i&&typeof t.type==='string'&&typeof t.mod==='string'&&typeof t.name==='string'&&finite(t.distance)&&finite(t.duration);});}
+function saveNow(){if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}if(skipSave)return;try{if(s.route!==persistedRoute){if(s.route)localStorage.setItem(ROUTE_KEY,JSON.stringify(s.route));else localStorage.removeItem(ROUTE_KEY);persistedRoute=s.route;}localStorage.setItem(KEY,JSON.stringify({version:VERSION,center:s.center,zoom:s.zoom,night:s.night,follow:s.follow,gpsEnabled:s.gpsEnabled,reroute:s.reroute,manual:s.manual,dest:s.dest,routeTime:s.route?s.route.created:null,navigating:s.navigating,arrived:s.arrived,progress:s.progress,config:s.config}));savedStatus='სესია შენახულია';}catch(e){savedStatus='სესიის შენახვა ვერ მოხერხდა';}}
+function saveSoon(){if(!saveTimer)saveTimer=setTimeout(saveNow,3000);}
+function showNotice(msg,error,timeout){clearTimeout(noticeTimer);$('notice').textContent=msg;$('notice').className='notice'+(error?' error':'');$('notice').hidden=!msg;if(msg&&timeout)noticeTimer=setTimeout(function(){$('notice').hidden=true;},timeout);}
+function fmtDist(m){if(!finite(m))return '—';m=Math.max(0,m);return m>=1000?(m/1000).toFixed(m<10000?1:0)+' კმ':(m>0&&m<10?Math.round(m):Math.round(m/10)*10)+' მ';}function fmtTime(seconds){var m=Math.max(0,Math.ceil(seconds/60)),h=Math.floor(m/60);return h?h+' სთ '+(m%60)+' წთ':m+' წთ';}function timeText(t){return ('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);}function updateClock(){$('clock').textContent=timeText(new Date());}function setTheme(){document.documentElement.className=s.night?'night':'';$('themeBtn').innerHTML=(s.night?'☀':'☾')+' <span id="modeText">'+(s.night?'დღე':'ღამე')+'</span>';document.querySelector('meta[name=theme-color]').setAttribute('content',s.night?'#202935':'#f4f6f8');if(glMode&&glMap){glReady=false;glRouteRef=null;glPointKey='';try{glMap.setStyle(glStyle());}catch(e){exit3D('3D სტილი ვერ ჩაიტვირთა');}}}
+function proj(p){var lat=clamp(p[1],-MAX_LAT,MAX_LAT)*DEG;return [(p[0]+180)/360,(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2];}function unproj(x,y){return [lonWrap(x*360-180),clamp(Math.atan(Math.sinh(Math.PI*(1-2*clamp(y,0,1))))/DEG,-MAX_LAT,MAX_LAT)];}
+function distance(a,b){var dlat=(b[1]-a[1])*DEG,dlon=lonWrap(b[0]-a[0])*DEG;var sin1=Math.sin(dlat/2),sin2=Math.sin(dlon/2),h=sin1*sin1+Math.cos(a[1]*DEG)*Math.cos(b[1]*DEG)*sin2*sin2;return 2*R*Math.asin(Math.sqrt(clamp(h,0,1)));}
+function worldSize(){return TILE*Math.pow(2,s.zoom);}function flatRatio(){return flatMode?.74:.65;}function camera(){return {a:!flatMode&&s.follow&&freshFix()?carHeading()*DEG:0,k:flatMode?0:.45/Math.max(1,H),y:!flatMode&&s.follow&&freshFix()?H*.70:H/2,r:flatRatio()};}function projectOffset(x,y,c){var u=x*Math.cos(c.a)+y*Math.sin(c.a),v=-x*Math.sin(c.a)+y*Math.cos(c.a),d=1-c.k*v;if(d<=.08)return [1e7,1e7];return [W/2+u/d,c.y+c.r*v/d];}function inverseOffset(x,y,c){var v=(y-c.y)/(c.r+c.k*(y-c.y)),u=(x-W/2)*(1-c.k*v);return [u*Math.cos(c.a)-v*Math.sin(c.a),u*Math.sin(c.a)+v*Math.cos(c.a)];}function screenPoint(p){var xy=proj(p),x=xy[0]*view.size-view.cx;x-=Math.round(x/view.size)*view.size;return projectOffset(x,xy[1]*view.size-view.cy,camera());}function mapPoint(x,y){var q=inverseOffset(x,y,camera());return unproj((view.cx+q[0])/view.size,(view.cy+q[1])/view.size);}function setCenter(p){s.center=point(p);schedule();saveSoon();}
+function schedule(){if(!raf)raf=requestAnimationFrame(render);}function resize(){var w=map.clientWidth,h=map.clientHeight;if(w===W&&h===H)return;W=w;H=h;canvas.width=W;canvas.height=H;if(glMap)try{glMap.resize();}catch(_){}schedule();}
+function tileURL(z,x,y){return s.config.tile.replace(/\{z\}/g,z).replace(/\{x\}/g,x).replace(/\{y\}/g,y);}
+function setMapHint(){var hint=$('mapHint');if(glLoading){hint.hidden=false;hint.textContent='3D იტვირთება…';return;}if(pick){hint.hidden=false;hint.textContent=pick==='start'?'შეეხე რუკას საწყისი წერტილისთვის · გაუქმება ✕':'შეეხე რუკას დანიშნულებისთვის · გაუქმება ✕';hint.style.cursor='pointer';}else if(flatMode&&s.zoom<16){hint.hidden=false;hint.textContent='შენობები ახლო ხედში · გაადიდე რუკა';hint.style.cursor='default';}else if(flatMode&&flatFailed>0&&flatCount===0){hint.hidden=false;hint.textContent='3D შენობების მონაცემები მიუწვდომელია';hint.style.cursor='default';}else if(!glMode&&failedTiles>0&&loadedTiles===0){hint.hidden=false;hint.textContent='რუკა მიუწვდომელია · შეამოწმე კავშირი';hint.style.cursor='default';}else{hint.hidden=true;}}
+function tileState(){failedTiles=0;loadedTiles=0;Object.keys(tileNodes).forEach(function(k){var v=tileNodes[k];if(v.dataset.state==='error')failedTiles++;if(v.dataset.state==='loaded')loadedTiles++;});setMapHint();}
+function clearTiles(){paintedCamera=null;Object.keys(tileNodes).forEach(function(k){var el=tileNodes[k];el.onload=el.onerror=null;el.remove();});tileNodes={};failedTiles=loadedTiles=0;schedule();}
+function drawTiles(){var size=view.size,cols=Math.pow(2,s.zoom),left=view.cx-W/2,top=view.cy-H/2,c=camera(),corners=[[0,0],[W,0],[0,H],[W,H]].map(function(p){return inverseOffset(p[0],p[1],c);}),xs=corners.map(function(p){return p[0];}),ys=corners.map(function(p){return p[1];}),firstX=Math.floor((view.cx+Math.min.apply(null,xs))/TILE),lastX=Math.floor((view.cx+Math.max.apply(null,xs))/TILE),firstY=Math.floor((view.cy+Math.min.apply(null,ys))/TILE),lastY=Math.floor((view.cy+Math.max.apply(null,ys))/TILE),needed={},pad=2;firstX-=pad;lastX+=pad;firstY-=pad;lastY+=pad;var co=Math.cos(c.a),si=Math.sin(c.a),originX=Math.floor(view.cx/TILE)*TILE,originY=Math.floor(view.cy/TILE)*TILE,dx=originX-left,dy=originY-top;tiles.style.willChange='transform';tiles.style.transformOrigin='0 0';tiles.style.transform='matrix3d('+[co+W/2*c.k*si,-c.r*si+c.y*c.k*si,0,c.k*si,si-W/2*c.k*co,c.r*co-c.y*c.k*co,0,-c.k*co,0,0,1,0,0,0,0,1].map(function(v,i,arr){if(i===12)return W/2+arr[0]*(dx-W/2)+arr[4]*(dy-H/2);if(i===13)return c.y+arr[1]*(dx-W/2)+arr[5]*(dy-H/2);if(i===15)return 1+arr[3]*(dx-W/2)+arr[7]*(dy-H/2);return v;}).join(',')+')';for(var y=firstY;y<=lastY;y++){if(y<0||y>=cols)continue;for(var x=firstX;x<=lastX;x++){var k=s.zoom+'/'+x+'/'+y,node=tileNodes[k];needed[k]=1;if(!node){node=document.createElement('img');node.alt='';node.draggable=false;node.decoding='async';node.referrerPolicy='strict-origin-when-cross-origin';node.dataset.state='loading';node.dataset.x=x;node.dataset.y=y;node.dataset.z=s.zoom;node.onload=function(){this.dataset.state='loaded';tileState();paintedCamera=null;schedule();};node.onerror=function(){this.dataset.state='error';tileState();};node.src=tileURL(s.zoom,wrap(x,cols),y);tileNodes[k]=node;tiles.appendChild(node);}}}var ready=Object.keys(needed).every(function(k){return tileNodes[k].dataset.state==='loaded';});Object.keys(tileNodes).forEach(function(k){var node=tileNodes[k],z=+node.dataset.z,ratio=Math.pow(2,s.zoom-z),x=+node.dataset.x,y=+node.dataset.y;if(!needed[k]&&(ready||Math.abs(x*TILE*ratio-view.cx)>W+TILE*8||Math.abs(y*TILE*ratio-view.cy)>H+TILE*8)){node.onload=node.onerror=null;node.remove();delete tileNodes[k];return;}node.style.width=node.style.height=(TILE*ratio)+'px';var lx=(x*TILE*ratio-originX)+'px',ly=(y*TILE*ratio-originY)+'px';if(node.style.left!==lx)node.style.left=lx;if(node.style.top!==ly)node.style.top=ly;node.style.zIndex=z===s.zoom?'1':'0';});}
+function circle(x,y,r,fill,stroke,sw){ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=sw||1;ctx.stroke();}}
+function marker(p,color){var xy=screenPoint(p),x=xy[0],y=xy[1];if(x<-30||x>W+30||y<-30||y>H+30)return;circle(x,y,10,color,'#fff',3);circle(x,y,3,'#fff');}
+function drawRoute(){if(!s.route||!routeData)return;var n=s.route.points.length,xy=routeData.xy,size=view.size,px,py,lastX,lastY,started=false;ctx.beginPath();for(var i=0;i<n;i++){px=xy[i*2]*size-view.cx;px-=Math.round(px/size)*size;var projected=projectOffset(px,xy[i*2+1]*size-view.cy,camera());px=projected[0];py=projected[1];if(Math.abs(px)>1e6||Math.abs(py)>1e6){started=false;continue;}if(!started){ctx.moveTo(px,py);lastX=px;lastY=py;started=true;}else if(i===n-1||Math.abs(px-lastX)+Math.abs(py-lastY)>=1.6){if(Math.abs(px-lastX)>size/2){ctx.moveTo(px,py);}else ctx.lineTo(px,py);lastX=px;lastY=py;}}ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=s.night?'#26364e':'#fff';ctx.lineWidth=10;ctx.stroke();ctx.strokeStyle=s.night?'#80afff':'#246bf0';ctx.lineWidth=6;ctx.stroke();}
+var visualFix=null,visualHeading=null,visualTime=0;function animateGPS(){if(!freshFix()){visualFix=null;visualHeading=null;visualTime=0;return false;}var now=performance.now(),dt=visualTime?Math.min(100,now-visualTime):16;visualTime=now;var target=fix.coord,heading=finite(fix.heading)?fix.heading:(visualHeading||0);if(!visualFix||distance(visualFix,target)>500){visualFix=target.slice();visualHeading=heading;}var alpha=1-Math.exp(-dt/320),d=distance(visualFix,target),turn=((heading-visualHeading+540)%360)-180;if(d>.08){visualFix=[lonWrap(visualFix[0]+lonWrap(target[0]-visualFix[0])*alpha),visualFix[1]+(target[1]-visualFix[1])*alpha];}else visualFix=target.slice();visualHeading=(visualHeading+turn*(1-Math.exp(-dt/400))+360)%360;if(Math.abs(turn)<.15)visualHeading=heading;if(s.follow){var shift=distance(s.center,visualFix);if(shift>.12)s.center=visualFix.slice();}return d>.08||Math.abs(turn)>.15;}function carHeading(){return visualHeading!==null?visualHeading:fix&&finite(fix.heading)?fix.heading:0;}function placeCar(x,y,angle){var el=$('teslaMarker');el.hidden=!freshFix();if(el.hidden)return;var size=clamp(34+(s.zoom-14)*4,30,54);el.style.width=size+'px';el.style.height=size*1.25+'px';el.style.left=x+'px';el.style.top=y+'px';el.style.transform='translate(-50%,-50%) rotate('+angle+'deg)';el.style.opacity=reliableFix()?'1':'.65';}function gpsMarker(){if(!freshFix()){$('teslaMarker').hidden=true;return;}var p=screenPoint(visualFix||fix.coord);placeCar(p[0],p[1],carHeading()-camera().a/DEG);}
+var paintedCamera=null;function render(){syncLock();raf=0;var animating=animateGPS();if(animating&&!document.hidden)schedule();if(!W||!H)return;if(glMode&&glMap){render3D();return;}var size=worldSize(),xy=proj(s.center);view={size:size,cx:xy[0]*size,cy:xy[1]*size};var cam=camera(),key=[W,H,s.zoom,s.center[0],s.center[1],cam.a,cam.y,s.night,flatMode,s.config.tile].join("|"),dirty=!paintedCamera||paintedCamera.key!==key||paintedCamera.route!==s.route||paintedCamera.manual!==s.manual||paintedCamera.dest!==s.dest;if(dirty){paintedCamera={key:key,route:s.route,manual:s.manual,dest:s.dest};drawTiles();ctx.clearRect(0,0,W,H);if(flatMode){updateFlatTiles();drawFlatBuildings();}drawRoute();if(s.manual)marker(s.manual.coord,'#596981');if(s.dest)marker(s.dest.coord,'#e44444');}gpsMarker();var mpp=156543.03392*Math.cos(s.center[1]*DEG)/Math.pow(2,s.zoom),raw=mpp*95,unit=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10)),rounded=(raw/unit>=5?5:raw/unit>=2?2:1)*unit;$('scaleText').textContent=fmtDist(rounded);$('scaleLine').style.width=Math.round(rounded/mpp)+'px';$('zoomIn').disabled=s.zoom>=MAX_Z;$('zoomOut').disabled=s.zoom<=MIN_Z;$('locateBtn').classList.toggle('selected',s.follow&&!!fix);}
+function zoomAt(delta,x,y){closePointActions();if(glMode&&glMap){s.follow=false;s.zoom=clamp(Math.round(glMap.getZoom())+delta,MIN_Z,MAX_Z);render3D();saveSoon();return;}if(!view)return;var next=clamp(s.zoom+delta,MIN_Z,MAX_Z);if(next===s.zoom)return;if(s.follow){s.zoom=next;if(freshFix())s.center=fix.coord.slice();schedule();saveSoon();return;}var anchor=mapPoint(x,y),a=proj(anchor),size=TILE*Math.pow(2,next);s.zoom=next;s.follow=false;var q=inverseOffset(x,y,camera());s.center=unproj(a[0]-q[0]/size,a[1]-q[1]/size);schedule();saveSoon();}
+function fitRoute(){closePointActions();if(s.follow){if(freshFix())setCenter(fix.coord);return;}if(!s.route){if(s.dest){s.follow=false;s.zoom=15;setCenter(s.dest.coord);}return;}var pts=s.route.points,origin=proj(pts[0]),minX=origin[0],maxX=minX,minY=origin[1],maxY=minY;for(var i=1;i<pts.length;i++){var p=proj(pts[i]);p[0]-=Math.round(p[0]-origin[0]);minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);}var sx=(W-120)/(Math.max(maxX-minX,1e-7)*TILE),sy=(H-100)/(Math.max(maxY-minY,1e-7)*TILE*flatRatio());s.zoom=clamp(Math.floor(Math.log(Math.max(1,Math.min(sx,sy)))/Math.LN2),MIN_Z,17);s.follow=false;setCenter(unproj((minX+maxX)/2,(minY+maxY)/2));}
+function choosePick(mode){closePointActions();pick=pick===mode?null:mode;map.classList.toggle('picking',!!pick);$('pickStart').classList.toggle('selected',pick==='start');$('pickDest').classList.toggle('selected',pick==='dest');setMapHint();}
+function selectMap(p){if(!pick)return;var mode=pick;choosePick(mode);var place={coord:p,label:p[1].toFixed(5)+', '+p[0].toFixed(5)};if(mode==='start'){s.manual=place;discardRoute();showNotice(s.dest?'საწყისი არჩეულია':'ახლა აირჩიე დანიშნულება',false,2600);if(s.dest)autoRoute();}else setDestination(place);updateUI();schedule();saveSoon();}
+function setDestination(place){if(!validPlace(place))return;closePointActions();discardRoute();s.dest={coord:point(place.coord),label:safeLabel(place.label)};$('searchResults').hidden=true;if(!s.follow){s.zoom=Math.max(s.zoom,14);setCenter(s.dest.coord);}updateUI();saveSoon();if(origin())autoRoute();else{if(pick!=='start')choosePick('start');showNotice('აირჩიე საწყისი წერტილი რუკაზე ან GPS',false,5000);}}
+function closePointActions(){selectedMapPoint=null;$('pointActions').hidden=true;}
+function handleMapTap(p,x,y){if(!validCoord(p))return;if(pick){selectMap(p);return;}if(s.navigating)return;selectedMapPoint=p;var a=$('pointActions');a.hidden=false;var w=a.offsetWidth||235,h=a.offsetHeight||55;a.style.left=clamp(x-w/2,8,Math.max(8,W-w-8))+'px';a.style.top=clamp(y-h-14,76,Math.max(76,H-h-70))+'px';}
+function choosePointAction(mode){if(!selectedMapPoint)return;var p=selectedMapPoint.slice();closePointActions();choosePick(mode);selectMap(p);}
+function autoRoute(){var p=origin();if(!p||!s.dest||routePending)return;if(Date.now()-lastRouteAt<1300){showNotice('მარშრუტის დასათვლელად დააჭირე მარშრუტს',false,2200);return;}calculateRoute(p,false);}
+$('pointStart').onclick=function(){choosePointAction('start');};$('pointDest').onclick=function(){choosePointAction('dest');};$('pointClose').onclick=closePointActions;
+/* Lightweight axonometric renderer for browsers without WebGL. It uses the same data-derived building heights as the vector view. */
+function pbfReader(buf,start,end){return{b:buf,p:start||0,e:end===undefined?buf.length:end};}
+function pbfVar(r){var v=0,m=1,k=0;while(r.p<r.e&&k++<10){var n=r.b[r.p++];v+=(n&127)*m;if(n<128)return v;m*=128;}throw Error('PBF varint');}
+function pbfChunk(r){var n=pbfVar(r),a=r.p,b=a+n;if(b>r.e||n<0)throw Error('PBF bounds');r.p=b;return pbfReader(r.b,a,b);}
+function pbfSkip(r,wire){if(wire===0){pbfVar(r);return;}if(wire===2){pbfChunk(r);return;}if(wire===1)r.p+=8;else if(wire===5)r.p+=4;else throw Error('PBF wire');if(r.p>r.e)throw Error('PBF bounds');}
+function pbfStr(r){var sub=pbfChunk(r),a=sub.b.subarray(sub.p,sub.e);if(typeof TextDecoder!=='undefined')try{return new TextDecoder().decode(a);}catch(_){}var out='';for(var i=0;i<a.length;i++)out+=String.fromCharCode(a[i]);return out;}
+function pbfValue(r){var value=null;while(r.p<r.e){var tag=pbfVar(r),field=Math.floor(tag/8),wire=tag%8;if(field===1&&wire===2)value=pbfStr(r);else if((field===2&&wire===5)||(field===3&&wire===1)){var n=field===2?4:8;if(r.p+n>r.e)throw Error('PBF value');var dv=new DataView(r.b.buffer,r.b.byteOffset+r.p,n);value=n===4?dv.getFloat32(0,true):dv.getFloat64(0,true);r.p+=n;}else if(field>=4&&field<=7&&wire===0){var v=pbfVar(r);value=field===7?!!v:field===6?(v%2?-(v+1)/2:v/2):v;}else pbfSkip(r,wire);}return value;}
+function pbfPacked(r){var out=[];while(r.p<r.e){out.push(pbfVar(r));if(out.length>200000)throw Error('PBF packed');}return out;}
+function pbfRings(geom,extent){var i=0,x=0,y=0,ring=null,rings=[];function zig(v){return v%2?-(v+1)/2:v/2;}while(i<geom.length){var c=geom[i++],cmd=c%8,n=Math.floor(c/8);if(n<1||n>100000)throw Error('geometry command');if(cmd===1||cmd===2){for(var j=0;j<n;j++){if(i+1>=geom.length)throw Error('geometry');x+=zig(geom[i++]);y+=zig(geom[i++]);if(cmd===1){if(ring&&ring.length>=6)rings.push(ring);ring=[];}if(!ring)throw Error('geometry');ring.push(x/extent,y/extent);}}else if(cmd===7){if(ring&&ring.length>=6){rings.push(ring);ring=null;}}else throw Error('geometry command');}if(ring&&ring.length>=6)rings.push(ring);return rings.filter(function(a){var area=0;for(var k=0;k<a.length;k+=2){var j=(k+2)%a.length;area+=a[k]*a[j+1]-a[j]*a[k+1];}return area>0&&a.length<=600;});}
+function pbfFeature(r,keys,values,extent){var tags=[],geom=[],type=0;while(r.p<r.e){var tag=pbfVar(r),f=Math.floor(tag/8),w=tag%8;if(f===2&&w===2)tags=pbfPacked(pbfChunk(r));else if(f===3&&w===0)type=pbfVar(r);else if(f===4&&w===2)geom=pbfPacked(pbfChunk(r));else pbfSkip(r,w);}if(type!==3)return null;var h=0,base=0,hide=false;for(var i=0;i+1<tags.length;i+=2){var k=keys[tags[i]],v=values[tags[i+1]];if(k==='render_height')h=Number(v);else if(k==='render_min_height')base=Number(v);else if(k==='hide_3d')hide=v===true||v===1||v==='true';}if(hide||!finite(h)||h<=0||h>1000)return null;base=finite(base)?clamp(base,0,h):0;var rings=pbfRings(geom,extent);if(!rings.length)return null;return {h:h,base:base,rings:rings};}
+function pbfBuildingLayer(r){var name='',keys=[],values=[],features=[],extent=4096;while(r.p<r.e){var tag=pbfVar(r),f=Math.floor(tag/8),w=tag%8;if(f===1&&w===2)name=pbfStr(r);else if(f===2&&w===2)features.push(pbfChunk(r));else if(f===3&&w===2)keys.push(pbfStr(r));else if(f===4&&w===2)values.push(pbfValue(pbfChunk(r)));else if(f===5&&w===0)extent=pbfVar(r);else pbfSkip(r,w);}if(name!=='building'||extent<=0)return [];var out=[];for(var i=0;i<features.length&&out.length<2200;i++){try{var b=pbfFeature(features[i],keys,values,extent);if(b)out.push(b);}catch(_){}}return out;}
+function decodeBuildings(buffer){if(!buffer||buffer.byteLength>5000000)return [];var r=pbfReader(new Uint8Array(buffer)),out=[];while(r.p<r.e){var t=pbfVar(r),f=Math.floor(t/8),w=t%8;if(f===3&&w===2){var layer=pbfChunk(r),start=layer.p,name='';while(layer.p<layer.e){var lt=pbfVar(layer),lf=Math.floor(lt/8),lw=lt%8;if(lf===1&&lw===2){name=pbfStr(layer);break;}pbfSkip(layer,lw);}if(name==='building'){layer.p=start;var buildings=pbfBuildingLayer(layer);if(buildings.length)out=out.concat(buildings);}}else pbfSkip(r,w);}return out;}
+function clearFlatTiles(){flatGeneration++;Object.keys(flatTiles).forEach(function(k){var t=flatTiles[k];if(t.xhr){t.xhr.onload=t.xhr.onerror=t.xhr.ontimeout=null;try{t.xhr.abort();}catch(_){}}});flatTiles={};flatCount=0;flatFailed=0;}
+function updateFlatTiles(){if(!flatMode||!view||s.zoom<16){if(Object.keys(flatTiles).length)clearFlatTiles();return;}if(drag&&drag.moved)return;var z=14,n=Math.pow(2,z),cell=view.size/n,firstX=Math.floor((view.cx-W/2)/cell),lastX=Math.floor((view.cx+W/2-1)/cell),firstY=Math.max(0,Math.floor((view.cy-H/(2*flatRatio()))/cell)),lastY=Math.min(n-1,Math.floor((view.cy+H/(2*flatRatio())-1)/cell)),need={},pending=0;for(var y=firstY;y<=lastY;y++)for(var x=firstX;x<=lastX;x++){var xx=wrap(x,n),key=xx+'/'+y;need[key]=[xx,y];}Object.keys(flatTiles).forEach(function(k){var t=flatTiles[k];if(!need[k]){if(t.xhr){t.xhr.onload=t.xhr.onerror=t.xhr.ontimeout=null;try{t.xhr.abort();}catch(_){}}delete flatTiles[k];}else if(t.xhr)pending++;});flatCount=0;flatFailed=0;Object.keys(flatTiles).forEach(function(k){if(flatTiles[k].status==='ok')flatCount++;if(flatTiles[k].status==='error')flatFailed++;});Object.keys(need).some(function(k){if(pending>=2||Object.keys(flatTiles).length>=8)return true;if(!flatTiles[k]){var p=need[k],t={x:p[0],y:p[1],status:'loading',polys:[],xhr:null};flatTiles[k]=t;pending++;loadFlatTile(k,t);}return false;});setMapHint();}
+function loadFlatTile(key,t){var x=new XMLHttpRequest(),gen=flatGeneration;t.xhr=x;x.open('GET','https://tiles.openfreemap.org/planet/latest/14/'+t.x+'/'+t.y+'.pbf',true);x.responseType='arraybuffer';x.timeout=16000;function done(ok){if(gen!==flatGeneration||flatTiles[key]!==t)return;t.xhr=null;t.status=ok?'ok':'error';if(ok)try{t.polys=decodeBuildings(x.response);}catch(e){t.status='error';t.polys=[];}schedule();}x.onload=function(){done(x.status===200);};x.onerror=x.ontimeout=function(){done(false);};try{x.send();}catch(_){done(false);}}
+function drawFlatBuildings(){if(s.zoom<16||!view||(drag&&drag.moved)||pinch)return;var n=16384,cell=view.size/n,mpp=156543.03392*Math.cos(s.center[1]*DEG)/Math.pow(2,s.zoom),heightFactor=Math.sqrt(1-flatRatio()*flatRatio())/Math.max(.1,mpp),polys=[];Object.keys(flatTiles).forEach(function(k){var t=flatTiles[k],originX=t.x*cell-view.cx;originX-=Math.round(originX/view.size)*view.size;originX+=W/2;var originY=(t.y*cell-view.cy)*flatRatio()+H/2;t.polys.forEach(function(b){var top=b.h*heightFactor,base=b.base*heightFactor;b.rings.forEach(function(r){var xy=[],minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(var i=0;i<r.length;i+=2){var x=originX+r[i]*cell,y=originY+r[i+1]*cell*flatRatio();minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);xy.push(x,y);}if(maxX<0||minX>W||maxY-base<0||minY-top>H||maxX-minX<1||maxY-minY<1)return;polys.push({xy:xy,top:top,base:base,sort:maxY,score:(maxX-minX)*(maxY-minY)+top*6});});});});if(polys.length>1600){polys.sort(function(a,b){return b.score-a.score;});polys=polys.slice(0,1600);}polys.sort(function(a,b){return a.sort-b.sort;});var roof=s.night?'#768293':'#e4dfd5',sideA=s.night?'#475468':'#b0a99c',sideB=s.night?'#566174':'#c8c1b5';polys.forEach(function(b){var a=b.xy;for(var i=0;i<a.length;i+=2){var j=(i+2)%a.length,ax=a[i],ay=a[i+1],bx=a[j],by=a[j+1];if(bx>=ax)continue;ctx.fillStyle=by>=ay?sideA:sideB;ctx.beginPath();ctx.moveTo(ax,ay-b.base);ctx.lineTo(bx,by-b.base);ctx.lineTo(bx,by-b.top);ctx.lineTo(ax,ay-b.top);ctx.closePath();ctx.fill();}ctx.fillStyle=roof;ctx.beginPath();ctx.moveTo(a[0],a[1]-b.top);for(var i=2;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]-b.top);ctx.closePath();ctx.fill();});}
+function startFlat3D(){exit3D();flatMode=true;s.zoom=Math.max(16,s.zoom);map.classList.add('flat3d');$('flatAttrib').hidden=false;$('mode3DBtn').classList.add('selected');$('mode3DBtn').textContent='2D';$('mode3DBtn').title='3D Lite · დაბრუნება 2D-ზე';showNotice('3D Lite · რუკის მონაცემებიდან მიახლოებული სიმაღლეები',false,3500);setMapHint();schedule();saveSoon();}
+function hasWebGL(){try{var probe=document.createElement('canvas'),c=probe.getContext('webgl2')||probe.getContext('webgl');if(!c)return false;var lose=c.getExtension('WEBGL_lose_context');if(lose)lose.loseContext();return true;}catch(_){return false;}}
+var GL_VERSION='5.24.2',GL_CDN='https://cdn.jsdelivr.net/npm/maplibre-gl@'+GL_VERSION+'/dist/';
+function glStyle(){return 'https://tiles.openfreemap.org/styles/'+(s.night?'dark':'bright');}
+function glEmpty(){return {type:'FeatureCollection',features:[]};}
+function glRouteGeo(){return s.route?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:s.route.points}}:glEmpty();}
+function glPointGeo(){var list=[];function add(coord,color){if(validCoord(coord))list.push({type:'Feature',properties:{color:color},geometry:{type:'Point',coordinates:coord}});}if(s.manual)add(s.manual.coord,'#596981');if(s.dest)add(s.dest.coord,'#e44444');return {type:'FeatureCollection',features:list};}
+function glLayers(){if(!glMap)return;var m=glMap,st=m.getStyle(),sources=st.sources||{},id=null,labels=null;Object.keys(sources).some(function(k){if(sources[k].type==='vector'&&(k==='openmaptiles'||String(sources[k].url||'').indexOf('openfreemap')!==-1||String(sources[k].tiles||'').indexOf('openfreemap')!==-1)){id=k;return true;}return false;});if(!id){var vectorIds=Object.keys(sources).filter(function(k){return sources[k].type==='vector';});if(vectorIds.length===1)id=vectorIds[0];}if(!id){id='lite-buildings-source';if(!m.getSource(id))m.addSource(id,{type:'vector',url:'https://tiles.openfreemap.org/planet'});}if(st.layers)st.layers.some(function(l){if(l.type==='symbol'&&l.layout&&l.layout['text-field']){labels=l.id;return true;}return false;});if(!m.getLayer('lite-buildings'))m.addLayer({id:'lite-buildings',type:'fill-extrusion',source:id,'source-layer':'building',minzoom:15,filter:['all',['!=',['get','hide_3d'],true],['>', ['coalesce',['get','render_height'],0],0]],paint:{'fill-extrusion-color':s.night?'#586477':'#d6d0c6','fill-extrusion-height':['coalesce',['get','render_height'],0],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.9}},labels||undefined);if(!m.getSource('lite-route'))m.addSource('lite-route',{type:'geojson',data:glRouteGeo()});if(!m.getLayer('lite-route-outline'))m.addLayer({id:'lite-route-outline',type:'line',source:'lite-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':s.night?'#26364e':'#ffffff','line-width':9}});if(!m.getLayer('lite-route-line'))m.addLayer({id:'lite-route-line',type:'line',source:'lite-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':s.night?'#80afff':'#246bf0','line-width':6}});if(!m.getSource('lite-points'))m.addSource('lite-points',{type:'geojson',data:glPointGeo()});if(!m.getLayer('lite-points-layer'))m.addLayer({id:'lite-points-layer',type:'circle',source:'lite-points',paint:{'circle-color':['get','color'],'circle-radius':8,'circle-stroke-color':'#ffffff','circle-stroke-width':3}});glRouteRef=s.route;glPointKey='';glReady=true;}
+function render3D(){if(!glMap||!glReady)return;var m=glMap;if(!glMapInteracting){var c=m.getCenter(),target=s.zoom,pitch=target>=15?46:0,bearing=s.follow?carHeading():m.getBearing();if(distance([c.lng,c.lat],s.center)>.8||Math.round(m.getZoom())!==target||Math.abs(m.getPitch()-pitch)>1||Math.abs(m.getBearing()-bearing)>1)m.jumpTo({center:s.center,zoom:Math.round(m.getZoom())===target?m.getZoom():target,pitch:pitch,bearing:bearing});}if(s.route!==glRouteRef){var r=m.getSource('lite-route');if(r)r.setData(glRouteGeo());glRouteRef=s.route;}var data=glPointGeo(),key=JSON.stringify(data);if(key!==glPointKey){var points=m.getSource('lite-points');if(points)points.setData(data);glPointKey=key;}if(freshFix()){var cp=m.project(fix.coord);placeCar(cp.x,cp.y,carHeading()-m.getBearing());}else $('teslaMarker').hidden=true;$('zoomIn').disabled=s.zoom>=MAX_Z;$('zoomOut').disabled=s.zoom<=MIN_Z;$('locateBtn').classList.toggle('selected',s.follow&&!!fix);setMapHint();}
+function loadGlLibrary(cb){if(window.maplibregl){cb();return;}glLibraryWaiters.push(cb);if(glLibLoading)return;glLibLoading=true;var css=document.createElement('link');css.rel='stylesheet';css.href=GL_CDN+'maplibre-gl.css';document.head.appendChild(css);var sc=document.createElement('script');sc.src=GL_CDN+'maplibre-gl.js';sc.async=true;sc.onload=function(){glLibLoading=false;var waiters=glLibraryWaiters.splice(0);waiters.forEach(function(fn){fn();});};sc.onerror=function(){glLibLoading=false;glLibraryWaiters=[];startFlat3D();};document.head.appendChild(sc);}
+function start3D(){if(glMode||glLoading||flatMode){exit3D();return;}closePointActions();if(!hasWebGL()){startFlat3D();return;}glLoading=true;var id=++glSerial;$('mode3DBtn').classList.add('selected');$('mode3DBtn').textContent='…';setMapHint();glInitTimer=setTimeout(function(){if(id===glSerial&&glLoading)startFlat3D();},18000);loadGlLibrary(function(){if(id!==glSerial||!glLoading)return;if(!window.maplibregl||typeof window.maplibregl.Map!=='function'){startFlat3D();return;}try{var box=$('map3d');box.hidden=false;var m=new window.maplibregl.Map({container:box,style:glStyle(),center:s.center,zoom:Math.max(15.5,s.zoom),pitch:46,bearing:0,minZoom:MIN_Z,maxZoom:MAX_Z,maxPitch:46,pixelRatio:1,antialias:false,fadeDuration:0,maxTileCacheSize:16,maxTileCacheZoomLevels:1,dragRotate:false,pitchWithRotate:false,touchPitch:false,attributionControl:true,renderWorldCopies:false});glMap=m;m.on('style.load',function(){if(id!==glSerial||glMap!==m)return;try{glLayers();if(glMode)schedule();}catch(e){startFlat3D();}});m.on('load',function(){if(id!==glSerial||glMap!==m)return;try{if(!glReady)glLayers();clearTimeout(glInitTimer);glInitTimer=null;glLoading=false;glMode=true;box.classList.add('active');map.classList.add('mode3d');s.zoom=clamp(Math.round(m.getZoom()),MIN_Z,MAX_Z);clearTiles();$('mode3DBtn').textContent='2D';$('mode3DBtn').title='მსუბუქ 2D რუკაზე დაბრუნება';setMapHint();schedule();saveSoon();}catch(e){startFlat3D();}});m.on('dragstart',function(){glMapInteracting=true;s.follow=false;closePointActions();});m.on('zoomstart',function(e){if(e.originalEvent){glMapInteracting=true;s.follow=false;closePointActions();}});m.on('moveend',function(){if(!glMode||glMap!==m)return;var c=m.getCenter();s.center=point([c.lng,c.lat]);s.zoom=clamp(Math.round(m.getZoom()),MIN_Z,MAX_Z);glMapInteracting=false;saveSoon();schedule();});m.on('click',function(e){if(glMode)handleMapTap([e.lngLat.lng,e.lngLat.lat],e.point.x,e.point.y);});m.on('webglcontextlost',function(){startFlat3D();});}catch(e){startFlat3D();}});}
+function exit3D(msg){if(flatMode){flatMode=false;clearFlatTiles();map.classList.remove('flat3d');$('flatAttrib').hidden=true;}glSerial++;clearTimeout(glInitTimer);glInitTimer=null;glMode=false;glLoading=false;glReady=false;glMapInteracting=false;glRouteRef=null;glPointKey='';var m=glMap;glMap=null;if(m){try{var c=m.getCenter();s.center=point([c.lng,c.lat]);s.zoom=clamp(Math.round(m.getZoom()),MIN_Z,MAX_Z);m.remove();}catch(_){}}$('map3d').classList.remove('active');$('map3d').hidden=true;map.classList.remove('mode3d');$('mode3DBtn').classList.remove('selected');$('mode3DBtn').textContent='3D';$('mode3DBtn').title='სამგანზომილებიანი რუკა';if(msg)showNotice(msg,true,5000);setMapHint();schedule();}
+function syncLock(){var b=$('mode3DBtn');b.textContent=s.follow?'🔒':'🔓';b.title=s.follow?'ლოკაციაზე ჩაკეტილია':'ლოკაციაზე ჩაკეტვა';b.setAttribute('aria-pressed',String(s.follow));b.classList.toggle('selected',s.follow);}$('mode3DBtn').onclick=function(){s.follow=!s.follow;if(s.follow){closePointActions();s.gpsEnabled=true;setWatchMode();if(freshFix())setCenter(fix.coord);}syncLock();schedule();saveSoon();};
+function pointerLocal(e){var rect=map.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top];}
+function pointerStart(e){if(glMode||glLoading||e.target.closest('button,a,#mapHint,#pointActions,#routeDock,#turnMini'))return;if(e.pointerType==='mouse'&&e.button!==0)return;var p=pointerLocal(e);pointers[e.pointerId]=p;try{map.setPointerCapture(e.pointerId);}catch(_){}if(Object.keys(pointers).length===2){var ps=Object.keys(pointers).map(function(k){return pointers[k];});pinch={dist:Math.hypot(ps[0][0]-ps[1][0],ps[0][1]-ps[1][1])};drag=null;return;}if(Object.keys(pointers).length===1){drag={id:e.pointerId,p:p,center:proj(s.center),size:worldSize(),anchor:mapPoint(p[0],p[1]),moved:false};}e.preventDefault();}
+function pointerMove(e){if(glMode||glLoading||!pointers[e.pointerId])return;var p=pointerLocal(e);pointers[e.pointerId]=p;if(pinch){var ps=Object.keys(pointers).map(function(k){return pointers[k];});if(ps.length===2){var d=Math.hypot(ps[0][0]-ps[1][0],ps[0][1]-ps[1][1]);if(d/pinch.dist>1.35||d/pinch.dist<.74){zoomAt(d>pinch.dist?1:-1,(ps[0][0]+ps[1][0])/2,(ps[0][1]+ps[1][1])/2);pinch.dist=d;}}return;}if(!drag||drag.id!==e.pointerId)return;var dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<7)return;drag.moved=true;if(s.follow)return;closePointActions();map.classList.add('dragging');var q=inverseOffset(p[0],p[1],camera()),a=proj(drag.anchor);s.center=unproj(a[0]-q[0]/drag.size,a[1]-q[1]/drag.size);schedule();}
+function pointerEnd(e){var p=pointers[e.pointerId];delete pointers[e.pointerId];if(pinch){if(Object.keys(pointers).length===0){pinch=null;drag=null;schedule();}saveSoon();return;}if(drag&&drag.id===e.pointerId){if(!drag.moved&&e.type==='pointerup'&&p&&view)handleMapTap(mapPoint(p[0],p[1]),p[0],p[1]);drag=null;map.classList.remove('dragging');schedule();saveSoon();}}
+map.addEventListener('pointerdown',pointerStart);map.addEventListener('pointermove',pointerMove);map.addEventListener('pointerup',pointerEnd);map.addEventListener('pointercancel',pointerEnd);map.addEventListener('wheel',function(e){if(glMode||glLoading||e.target.closest('button,a,#pointActions,#routeDock'))return;e.preventDefault();var now=Date.now();if(now-lastWheel<160)return;lastWheel=now;var p=pointerLocal(e);zoomAt(e.deltaY<0?1:-1,p[0],p[1]);},{passive:false});
+function xhrJSON(url,cb){var x=new XMLHttpRequest();x.open('GET',url,true);x.timeout=20000;x.onload=function(){if(x.status<200||x.status>=300){cb('სერვერის პასუხი: '+x.status);return;}try{cb(null,JSON.parse(x.responseText));}catch(e){cb('არასწორი პასუხი');}};x.onerror=function(){cb('კავშირის შეცდომა');};x.ontimeout=function(){cb('მოთხოვნის დრო ამოიწურა');};x.send();return x;}
+function uniqueParts(a){var out=[];a.forEach(function(v){if(v&&out.indexOf(v)===-1)out.push(v);});return out;}
+function drawSearch(results){var list=$('searchResults');list.textContent='';if(!results.length){list.hidden=true;showNotice('ვერ მოიძებნა. სცადე სხვა სახელით ან ქალაქის დამატებით.',false);return;}results.forEach(function(r){var b=document.createElement('button'),name=document.createElement('strong'),detail=document.createElement('small');b.type='button';name.textContent=r.title;detail.textContent=r.detail;b.appendChild(name);if(r.detail)b.appendChild(detail);b.onclick=function(){setDestination(r);};list.appendChild(b);});list.hidden=false;}
+function doSearch(e){e.preventDefault();var q=$('query').value.trim();if(q.length<2){showNotice('შეიყვანე მინიმუმ 2 სიმბოლო.',true);return;}var coordMatch=q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)\s*$/);if(coordMatch){var coord=[+coordMatch[2],+coordMatch[1]];if(validCoord(coord)){setDestination({coord:coord,label:q});$('query').blur();return;}showNotice('კოორდინატები არასწორია (განედი, გრძედი).',true);return;}var key=q.toLowerCase()+'@'+s.center.map(function(v){return v.toFixed(1);}).join(',');for(var i=0;i<searchCache.length;i++){if(searchCache[i].key===key){drawSearch(searchCache[i].results);showNotice('',false);$('query').blur();return;}}if(Date.now()-lastSearchAt<1300){showNotice('დაელოდე და სცადე ხელახლა.',false,2500);return;}lastSearchAt=Date.now();var serial=++searchSerial;if(searchRequest){searchRequest.abort();searchRequest=null;}var url=s.config.search+(s.config.search.indexOf('?')>-1?'&':'?')+'q='+encodeURIComponent(q)+'&limit=6&lon='+s.center[0].toFixed(3)+'&lat='+s.center[1].toFixed(3);$('searchBtn').disabled=true;$('searchResults').hidden=true;showNotice('იძებნება…',false);$('query').blur();searchRequest=xhrJSON(url,function(err,data){if(serial!==searchSerial)return;searchRequest=null;$('searchBtn').disabled=false;if(err){showNotice('ძიება ვერ შესრულდა: '+err+'.',true);return;}var results=[];if(data&&Array.isArray(data.features))data.features.slice(0,6).forEach(function(f){if(!f.geometry||!validCoord(f.geometry.coordinates))return;var p=f.properties||{},street=uniqueParts([p.street,p.housenumber]).join(' '),title=safeLabel(p.name||street||p.city||p.locality||q),detail=safeLabel(uniqueParts([street,p.district,p.city,p.state,p.country]).filter(function(x){return x!==title;}).join(', '));results.push({coord:point(f.geometry.coordinates),label:uniqueParts([title,detail]).join(', '),title:title,detail:detail});});searchCache.unshift({key:key,results:results});if(searchCache.length>8)searchCache.pop();showNotice('',false);drawSearch(results);});}
+function decodePolyline(str){var index=0,lat=0,lon=0,out=[];if(typeof str!=='string'||str.length>6000000)throw Error('geometry');function read(){var result=0,shift=0,b;do{if(index>=str.length||shift>30)throw Error('geometry');b=str.charCodeAt(index++)-63;if(b<0||b>63)throw Error('geometry');result|=(b&31)<<shift;shift+=5;}while(b>=32);return result&1?~(result>>1):result>>1;}while(index<str.length){lat+=read();lon+=read();var p=[lon/1e5,lat/1e5];if(!validCoord(p))throw Error('geometry');out.push(p);if(out.length>100000)throw Error('geometry');}return out;}
+var routeData=null;
+function buildRouteData(){routeData=null;if(!s.route)return;var pts=s.route.points,n=pts.length,xy=new Float64Array(n*2),cum=new Float64Array(n);var last=0;for(var i=0;i<n;i++){var pr=proj(pts[i]);xy[i*2]=pr[0];xy[i*2+1]=pr[1];if(i)last+=distance(pts[i-1],pts[i]);cum[i]=last;}var times=new Float64Array(s.route.steps.length+1);for(i=0;i<s.route.steps.length;i++)times[i+1]=times[i]+s.route.steps[i].duration;routeData={xy:xy,cum:cum,length:last,times:times};s.progress=clamp(s.progress,0,last);lastProgressIndex=0;while(lastProgressIndex<n-2&&cum[lastProgressIndex+1]<=s.progress)lastProgressIndex++;}
+function parseRoute(data,origin){if(!data||data.code!=='Ok'||!Array.isArray(data.routes)||!data.routes.length)throw Error('მარშრუტი ვერ მოიძებნა');var raw=data.routes[0],pts=[],steps=[];if(!finite(raw.distance)||!finite(raw.duration)||!Array.isArray(raw.legs))throw Error('არასწორი მარშრუტი');raw.legs.forEach(function(leg){(leg.steps||[]).forEach(function(st){var m=st.maneuver||{},g=decodePolyline(st.geometry),index=pts.length;if(!g.length&&validCoord(m.location))g=[m.location];if(!g.length)return;if(pts.length&&distance(pts[pts.length-1],g[0])<2){index=pts.length-1;g.shift();}g.forEach(function(p){if(pts.length>100000)throw Error('მარშრუტი ძალიან გრძელია');pts.push(p);});steps.push({i:index,type:safeLabel(m.type||'turn'),mod:safeLabel(m.modifier||'straight'),name:safeLabel(st.name||st.ref||''),exit:finite(m.exit)?m.exit:0,distance:finite(st.distance)?st.distance:0,duration:finite(st.duration)?st.duration:0});});});var r={origin:origin.slice(),points:pts,steps:steps,distance:raw.distance,duration:raw.duration,created:Date.now()};if(!validStoredRoute(r))throw Error('მარშრუტის გეომეტრია ვერ დამუშავდა');return r;}
+function freshFix(){return !!(s.gpsEnabled&&fix&&validCoord(fix.coord));}function reliableFix(){return freshFix()&&!fix.restored&&Date.now()-fix.timestamp<30000&&fix.accuracy<=120;}function origin(){if(s.manual)return s.manual.coord;if(freshFix())return fix.coord;return null;}
+function discardRoute(){routeSerial++;if(routeRequest){routeRequest.abort();routeRequest=null;}routePending=false;s.route=null;s.navigating=false;s.arrived=false;s.progress=0;routeData=null;offCount=0;lastProgressIndex=0;setWatchMode();}
+function calculateRoute(from,reroute){if(!s.dest||!validCoord(from)||routePending)return;if(Date.now()-lastRouteAt<1300){showNotice('დაელოდე მარშრუტის გამოთვლას.',false,2500);return;}if(distance(from,s.dest.coord)<10){showNotice('საწყისი და დანიშნულება ძალიან ახლოსაა.',true);return;}lastRouteAt=Date.now();routePending=true;var serial=++routeSerial,to=s.dest.coord.slice();updateUI();showNotice(reroute?'მარშრუტი ხელახლა ითვლება…':'მარშრუტი ითვლება…',false);var coords=from.map(function(v){return v.toFixed(5);}).join(',')+';'+to.map(function(v){return v.toFixed(5);}).join(',');var base=s.config.route.replace(/\/?$/,'/');routeRequest=xhrJSON(base+coords+'?steps=true&overview=false&geometries=polyline&alternatives=false&annotations=false&generate_hints=false',function(err,data){if(serial!==routeSerial)return;routeRequest=null;routePending=false;if(err){if(externalRoutePending){externalRoutePending=false;externalAutoStart=false;}showNotice('მარშრუტის სერვისი: '+err+'.',true);updateUI();return;}try{var result=parseRoute(data,from);s.route=result;s.progress=0;s.arrived=false;offCount=0;buildRouteData();if(externalRoutePending){externalRoutePending=false;externalAutoStart=false;if(reliableFix()){s.navigating=true;s.follow=true;var extNear=nearest(fix.coord,true);s.progress=extNear.progress;lastProgressIndex=extNear.index;setCenter(fix.coord);}}else if(!reroute){s.navigating=false;fitRoute();}else if(freshFix()){s.navigating=true;if(s.follow)setCenter(fix.coord);}showNotice('',false);updateUI();setWatchMode();schedule();saveNow();}catch(e){if(externalRoutePending){externalRoutePending=false;externalAutoStart=false;}showNotice(e.message||'მარშრუტის შეცდომა',true);updateUI();}});}
+function nearestRange(p,start,end){var pts=s.route.points,best=Infinity,idx=start,frac=0,cos=Math.cos(p[1]*DEG)*DEG*R,latFactor=DEG*R;for(var i=start;i<end;i++){var a=pts[i],b=pts[i+1],ax=lonWrap(a[0]-p[0])*cos,ay=(a[1]-p[1])*latFactor,bx=lonWrap(b[0]-p[0])*cos,by=(b[1]-p[1])*latFactor,dx=bx-ax,dy=by-ay,den=dx*dx+dy*dy,t=den?clamp(-(ax*dx+ay*dy)/den,0,1):0,x=ax+t*dx,y=ay+t*dy,d=x*x+y*y;if(d<best){best=d;idx=i;frac=t;}}return {index:idx,dist:Math.sqrt(best),progress:routeData.cum[idx]+frac*(routeData.cum[idx+1]-routeData.cum[idx])};}
+function nearest(p,force){var n=s.route.points.length,a=nearestRange(p,Math.max(0,lastProgressIndex-40),Math.min(n-1,lastProgressIndex+100));if(force||a.dist>65){var b=nearestRange(p,0,n-1);if(b.dist+8<a.dist||force)a=b;}return a;}
+function navUpdate(){if(!s.route||!s.navigating||!routeData||!reliableFix()||s.arrived||Date.now()-lastProgressAt<250)return;lastProgressAt=Date.now();if(fix.accuracy>70)return;var near=nearest(fix.coord,false),threshold=Math.max(30,fix.accuracy*1.3);if(near.dist<=threshold){offCount=0;var newProgress=near.progress;if(newProgress>=s.progress-45){var previousProgress=s.progress;s.progress=Math.max(s.progress,newProgress);lastProgressIndex=near.index;}if(routeData.length-s.progress<45&&distance(fix.coord,s.route.points[s.route.points.length-1])<45){s.arrived=true;s.navigating=false;s.progress=routeData.length;setWatchMode();showNotice('დანიშნულების ადგილზე ხარ.',false);saveNow();}else if(s.progress-(previousProgress||0)>=3)saveSoon();}else{offCount++;if(offCount>=2&&s.reroute&&Date.now()-lastRouteAt>8000&&!routePending&&fix.accuracy<=70){offCount=0;calculateRoute(fix.coord,true);}}updateUI();}
+function stepInstruction(st){var mod=st.mod,dir={left:['←','მარცხნივ'],right:['→','მარჯვნივ'],'slight left':['↖','ოდნავ მარცხნივ'],'slight right':['↗','ოდნავ მარჯვნივ'],'sharp left':['↰','მკვეთრად მარცხნივ'],'sharp right':['↱','მკვეთრად მარჯვნივ'],uturn:['↶','შემობრუნდი'],straight:['↑','პირდაპირ']},d=dir[mod]||dir.straight,icon=d[0],text=d[1];if(st.type==='arrive')return ['●','დანიშნულების ადგილი'];if(st.type==='depart')return ['↑','დაიწყე მოძრაობა'];if(st.type==='roundabout'||st.type==='rotary')return ['↻',st.exit?'წრეზე '+st.exit+' გასასვლელი':'წრიულ მოძრაობაზე შესვლა'];if(st.type==='exit roundabout'||st.type==='exit rotary')return [icon,'წრიული მოძრაობიდან გასვლა'];if(st.type==='merge')return [icon,'შეუერთდი გზას '+text];if(st.type==='on ramp')return [icon,'შესასვლელი '+text];if(st.type==='off ramp')return [icon,'გასასვლელი '+text];if(st.type==='fork')return [icon,'მიჰყევი '+text+' განშტოებას'];if(st.type==='notification'||st.type==='new name')return [icon,'გააგრძელე '+text];return [icon,mod==='straight'?'გააგრძელე პირდაპირ':mod==='uturn'?'შემობრუნდი':'მოუხვიე '+text];}
+function nextStep(){var steps=s.route.steps,cum=routeData.cum,i=0;for(i=0;i<steps.length-1;i++){if(cum[steps[i].i]>s.progress+8&&steps[i].type!=='depart')break;}return i;}
+function remaining(){var r=s.route,data=routeData,idx=0,steps=r.steps,cum=data.cum;while(idx<steps.length-1&&cum[steps[idx+1].i]<=s.progress)idx++;var start=cum[steps[idx].i],end=idx<steps.length-1?cum[steps[idx+1].i]:data.length,frac=end>start?clamp((s.progress-start)/(end-start),0,1):0,elapsed=data.times[idx]+steps[idx].duration*frac;return {dist:data.length>0?r.distance*(1-s.progress/data.length):r.distance,time:Math.max(0,r.duration-elapsed)};}
+function getGPSStatus(){if(!s.gpsEnabled)return ['GPS გამორთულია',''];if(!window.isSecureContext&&location.protocol!=='https:'&&location.hostname!=='localhost')return ['საჭიროა HTTPS','bad'];if(!navigator.geolocation)return ['GPS მიუწვდომელია','bad'];if(freshFix())return [(reliableFix()?'GPS ':'GPS მიახლოებითი / ბოლო · ')+Math.round(fix.accuracy)+' მ',reliableFix()?'good':'wait'];if(fix)return [Date.now()-fix.timestamp<30000?'GPS დაბალი სიზუსტე':'GPS მოძველებულია','wait'];if(lastGpsError)return [lastGpsError,'bad'];return ['GPS იძებნება','wait'];}
+function updateUI(){document.body.classList.toggle('navigating',s.navigating&&!s.arrived);var gs=getGPSStatus();$('gpsText').textContent=gs[0];$('gpsDot').className='dot '+gs[1];$('startLabel').textContent=s.manual?s.manual.label:freshFix()?'ჩემი მდებარეობა':'GPS-ის მოლოდინი';$('destLabel').textContent=s.dest?s.dest.label:'აირჩიე მისამართი';$('destLabel').title=s.dest?s.dest.label:'';$('routeDest').textContent=s.dest?s.dest.label:'';$('routeDest').title=s.dest?s.dest.label:'';$('locateBtn').title=gs[0]+' · ჩემი მდებარეობა';$('locateBtn').classList.toggle('gps-unavailable',!freshFix());$('routeDock').hidden=!s.dest&&!s.route;$('routeBtn').hidden=!!s.route;$('startNav').hidden=!s.route;$('fitBtn').hidden=!s.route;$('turnMini').hidden=!s.route||!s.navigating||s.arrived;$('routeBtn').disabled=routePending||!s.dest||!origin();$('routeBtn').textContent=routePending?'ითვლება…':'მარშრუტი';$('useGps').classList.toggle('selected',!s.manual);$('routePanel').hidden=!s.route;$('navPanel').hidden=!s.route;$('intro').hidden=!!s.route||!!s.dest;$('speedbox').hidden=!reliableFix()||!finite(fix.speed)||fix.speed<0;if(!$('speedbox').hidden)$('speed').textContent=Math.round(fix.speed*3.6);if(!s.route||!routeData)return;var rem=remaining(),index=nextStep(),st=s.route.steps[index],instr=stepInstruction(st),to=Math.max(0,routeData.cum[st.i]-s.progress),warn='';$('turnIcon').textContent=s.arrived?'✓':instr[0];$('turnDistance').textContent=s.arrived?'მიღწეულია':fmtDist(to);$('turnLabel').textContent=s.arrived?'დანიშნულების ადგილზე ხარ':instr[1];$('roadLabel').textContent=s.arrived?'':st.name;$('stepCount').textContent=s.navigating?'მითითება '+(index+1)+' / '+s.route.steps.length:'მარშრუტის წინასწარი ნახვა';$('distance').textContent=fmtDist(s.arrived?0:rem.dist);$('duration').textContent=fmtTime(s.arrived?0:rem.time);$('eta').textContent=s.arrived?'მარშრუტი დასრულებულია':'სავარაუდო მისვლის დრო: '+timeText(new Date(Date.now()+rem.time*1000));$('summaryTitle').textContent=s.navigating?'აქტიური ნავიგაცია':s.arrived?'დასრულებულია':'მარშრუტის მიმოხილვა';$('startNav').textContent=s.arrived?'თავიდან':s.navigating?'შეჩერება':'დაწყება';$('startNav').disabled=routePending;if(s.navigating&&!reliableFix())warn='GPS სიგნალის მოლოდინი — მითითებები გაყინულია.';else if(s.navigating&&offCount>0)warn='მარშრუტიდან აცდენა'+(s.reroute?' · მიმდინარეობს შემოწმება':'');else if(!s.navigating&&!s.arrived&&!freshFix())warn='რეალური ნავიგაციისთვის საჭიროა GPS.';$('routeWarning').hidden=!warn;$('routeWarning').textContent=warn;}
+function onFix(pos){var c=pos.coords,t=Date.now(),p=[c.longitude,c.latitude];if(!validCoord(p))return;var old=fix;var hd=finite(c.heading)?c.heading:null;if(hd===null&&old&&!old.restored&&distance(old.coord,p)>Math.max(5,Math.min(25,old.accuracy))){var lat1=old.coord[1]*DEG,lat2=p[1]*DEG,dl=(p[0]-old.coord[0])*DEG;hd=(Math.atan2(Math.sin(dl)*Math.cos(lat2),Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dl))/DEG+360)%360;}if(hd===null&&old&&finite(old.heading))hd=old.heading;fix={coord:point(p),accuracy:finite(c.accuracy)&&c.accuracy>=0?c.accuracy:99999,speed:finite(c.speed)?c.speed:null,heading:hd,timestamp:finite(pos.timestamp)?pos.timestamp:t};lastGpsError='';try{localStorage.setItem('tesla-last-real-fix',JSON.stringify(fix));}catch(_){}clearTimeout(fixExpiry);fixExpiry=setTimeout(function(){updateUI();schedule();},31000);schedule();lastFixProcessed=t;var move=!old||distance(old.coord,fix.coord)>=Math.max(3,Math.min(12,fix.accuracy*.25));if(s.follow&&freshFix()&&(move||!old||old.restored)){if(!visualFix)s.center=fix.coord.slice();if(!old&&!s.route)s.zoom=Math.max(s.zoom,15);saveSoon();}if(externalAutoStart&&!externalRoutePending&&reliableFix())startExternalRoute();if(s.navigating)navUpdate();updateUI();schedule();}
+var gpsRetry=null,gpsEpoch=0,gpsAttempts=0,gpsPermission='უცნობია';
+function onGpsError(e){lastGpsError=e.code===1?'GPS ნებართვა არაა':e.code===2?'GPS ვერ მოიძებნა':'GPS დრო ამოიწურა';updateUI();schedule();}
+function stopWatch(){gpsEpoch++;clearTimeout(gpsRetry);gpsRetry=null;if(watch!==null){try{navigator.geolocation.clearWatch(watch);}catch(e){}watch=null;}}
+function setWatchMode(force){if(!s.gpsEnabled||document.hidden||!navigator.geolocation||(!window.isSecureContext&&location.protocol!=='https:'&&location.hostname!=='localhost')){stopWatch();updateUI();return;}if(watch!==null&&!force)return;stopWatch();var epoch=gpsEpoch;gpsAttempts=0;function active(){return epoch===gpsEpoch&&s.gpsEnabled&&!document.hidden;}function success(pos){if(!active())return;onFix(pos);if(reliableFix()){clearTimeout(gpsRetry);gpsRetry=null;gpsAttempts=0;}}function attempt(){if(!active())return;gpsAttempts++;var high=true;if(watch!==null)navigator.geolocation.clearWatch(watch);var opts={enableHighAccuracy:high,maximumAge:0,timeout:15000};function failure(e){if(!active())return;onGpsError(e);if(e.code===1){clearTimeout(gpsRetry);gpsRetry=null;return;}if(!gpsRetry)gpsRetry=setTimeout(function(){gpsRetry=null;attempt();},20000);}try{watch=navigator.geolocation.watchPosition(success,failure,opts);navigator.geolocation.getCurrentPosition(success,failure,opts);}catch(e){lastGpsError='GPS მიუწვდომელია';updateUI();}}if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'geolocation'}).then(function(v){gpsPermission=v.state;}).catch(function(){});}attempt();updateUI();}
+function beginNav(){if(!s.route)return;if(s.navigating){s.navigating=false;setWatchMode();saveNow();updateUI();return;}if(!freshFix()){s.gpsEnabled=true;setWatchMode(true);showNotice('GPS-ის სიგნალი ჯერ არ არის.',true);return;}var near=nearest(fix.coord,true);if(s.arrived||near.dist>Math.max(75,fix.accuracy*2)||near.progress>routeData.length-35){s.manual=null;calculateRoute(fix.coord,true);return;}s.manual=null;s.navigating=true;s.arrived=false;s.progress=near.progress;lastProgressIndex=near.index;s.zoom=16;if(s.follow)setCenter(fix.coord);setWatchMode();updateUI();saveNow();}
+$('searchForm').addEventListener('submit',doSearch);$('pickStart').onclick=function(){choosePick('start');};$('pickDest').onclick=function(){choosePick('dest');};$('mapHint').onclick=function(){if(pick)choosePick(pick);};$('routeBtn').onclick=function(){var p=origin();if(p)calculateRoute(p,false);};$('useGps').onclick=function(){if(s.manual){discardRoute();s.manual=null;}s.gpsEnabled=true;lastGpsError='';setWatchMode(true);s.follow=true;if(freshFix()){s.zoom=Math.max(s.zoom,15);setCenter(fix.coord);}else showNotice('GPS-ის სიგნალის მოლოდინი…',false,4000);if(pick)choosePick(pick);if(s.dest&&freshFix())autoRoute();updateUI();saveSoon();};$('locateBtn').onclick=function(){closePointActions();if(pick)choosePick(pick);s.gpsEnabled=true;s.follow=true;lastGpsError='';setWatchMode(true);if(freshFix()){s.zoom=Math.max(s.zoom,15);setCenter(fix.coord);if(s.dest&&!s.manual&&!s.route)autoRoute();}else showNotice('GPS სიგნალის მოლოდინი. საწყისი შეგიძლია რუკიდან აირჩიო.',false,4500);saveSoon();schedule();};$('zoomIn').onclick=function(){zoomAt(1,W/2,H/2);};$('zoomOut').onclick=function(){zoomAt(-1,W/2,H/2);};$('fitBtn').onclick=fitRoute;$('startNav').onclick=beginNav;$('cancelRoute').onclick=function(){discardRoute();s.dest=null;if(pick)choosePick(pick);closePointActions();updateUI();schedule();saveNow();showNotice('მარშრუტი გაუქმებულია',false,2500);};$('themeBtn').onclick=function(){s.night=!s.night;setTheme();schedule();saveNow();};
+function openSettings(){closePointActions();if(pick)choosePick(pick);$('scanRelay').hidden=!window.AndroidRelayConfig;$('relayCode').value=relayPin;$('tileUrl').value=s.config.tile;$('searchUrl').value=s.config.search;$('routeUrl').value=s.config.route;$('gpsEnabled').checked=s.gpsEnabled;$('rerouteEnabled').checked=s.reroute;$('diagnostics').textContent=(window.isSecureContext?'უსაფრთხო კონტექსტი ✓':'HTTPS საჭიროა GPS-ისთვის')+' · '+(navigator.geolocation?'Geolocation ✓':'Geolocation არაა')+' · ნებართვა: '+gpsPermission+' · '+getGPSStatus()[0]+' · '+Object.keys(tileNodes).length+' ხილული ფილა · '+savedStatus;$('settings').hidden=false;}
+function validRelayPin(v){return /^[0-9]{15}$/.test(String(v||'').trim());}
+async function relayDigest(pin){if(!crypto.subtle||!crypto.subtle.digest)throw Error('ამ HTTPS ბრაუზერში SHA-256 მიუწვდომელია');var bytes=new Uint8Array(pin.length);for(var i=0;i<pin.length;i++)bytes[i]=pin.charCodeAt(i);var digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');}
+function relayPath(){return RELAY_URL+'/rooms/'+relayCode.toLowerCase()+'/latest.json';}
+function relayPresencePath(side){return RELAY_URL+'/rooms/'+relayCode.toLowerCase()+'/presence/'+side+'.json';}
+function setRelayIndicator(state){var el=$('pairIndicator'),dot=$('pairDot'),txt=$('pairText'),rd=$('relayDot');if(!el)return;el.className='pair-indicator '+state;dot.className='dot '+(state==='connected'?'good':state==='offline'?'bad':'wait');if(rd)rd.className='dot '+(state==='connected'?'good':state==='offline'?'bad':'wait');if(txt)txt.textContent=state==='connected'?'დაკავშირებულია':state==='offline'?'კავშირი გაწყდა':(window.AndroidRelayConfig?'Tesla-ს რუკის მოლოდინი':'აპის მოლოდინი');}
+function relayStatus(msg,error){var el=$('relayStatus');if(el){el.textContent=msg;el.style.color=error?'#b42318':'';}}
+async function relayHeartbeat(){if(!relayCode||document.hidden)return;var mine=window.AndroidRelayConfig?'android':'tesla';try{var response=await fetch(relayPresencePath(mine),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({at:Date.now()}),cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);}catch(e){setRelayIndicator('offline');}}
+async function refreshRelayPeer(){if(!relayCode||document.hidden)return;var peer=window.AndroidRelayConfig?'tesla':'android';try{var response=await fetch(relayPresencePath(peer),{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);var p=await response.json(),online=!!(p&&finite(Number(p.at))&&Date.now()-Number(p.at)<30000);relayPeerOnline=online;setRelayIndicator(online?'connected':'waiting');}catch(e){relayPeerOnline=false;setRelayIndicator('offline');}}
+function startRelayPresence(){if(!relayCode)return;relayHeartbeat();refreshRelayPeer();if(!relayPresenceTimer)relayPresenceTimer=setInterval(function(){relayHeartbeat();refreshRelayPeer();},8000);}
+function showPairQr(pin){try{var qr=qrcode(0,'L');qr.addData(pin,'Numeric');qr.make();$('pairQrImage').innerHTML='<img alt="QR" src="'+qr.createDataURL(6,4)+'">';$('pairQrCode').textContent=pin;$('pairQr').hidden=false;}catch(e){relayStatus('QR-ის შექმნა ვერ მოხერხდა',true);}}
+async function connectRelay(pin,showQr){if(!validRelayPin(pin)){relayStatus('კოდი უნდა შეიცავდეს ზუსტად 15 ციფრს',true);return;}try{relayCode=await relayDigest(pin);relayPin=pin;localStorage.setItem('tesla-relay-pin',pin);localStorage.removeItem('tesla-relay-code');if(window.AndroidRelayConfig)AndroidRelayConfig.savePin(pin);relayLastSeen=localStorage.getItem('tesla-relay-last-seen')||'';startRelayPresence();pollRelay();relayStatus('კოდი შენახულია · ვამოწმებ მეორე მოწყობილობას…',false);if(showQr)showPairQr(pin);}catch(e){relayStatus('კოდის დამუშავება ვერ მოხერხდა · '+(e.message||'შეცდომა'),true);}}
+async function publishRelayDestination(place){if(!relayCode||relayApplying||!place)return;var now=Date.now(),eventId='';try{var b=new Uint8Array(16);crypto.getRandomValues(b);eventId=Array.from(b).map(function(x){return x.toString(16).padStart(2,'0');}).join('');var payload={lat:place.coord[1],lon:place.coord[0],label:safeLabel(place.label),sentAt:now,expiresAt:now+120000,eventId:eventId};var response=await fetch(relayPath(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});if(!response.ok)throw Error('Firebase '+response.status);relayLastSeen=eventId;try{localStorage.setItem('tesla-relay-last-seen',eventId);}catch(_){}relayStatus('კოორდინატი Tesla-ს რუკას გაეგზავნა',false);}catch(e){relayStatus('კოორდინატის გაგზავნა ვერ მოხერხდა · '+(e.message||'კავშირის შეცდომა'),true);}}
+var relayLastSeen='';
+async function pollRelay(){if(!relayCode||document.hidden)return;try{var response=await fetch(relayPath(),{cache:'no-store'});if(!response.ok){if(response.status!==401&&response.status!==403)relayStatus('Firebase კავშირი: '+response.status,true);return;}var p=await response.json();if(!p||!p.eventId||p.eventId===relayLastSeen||!finite(p.expiresAt)||p.expiresAt<=Date.now()||!finite(p.lat)||!finite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180)return;relayLastSeen=p.eventId;try{localStorage.setItem('tesla-relay-last-seen',p.eventId);}catch(_){}relayApplying=true;window.setExternalDestination(p.lat,p.lon,p.label||'მიღებული დანიშნულება');relayApplying=false;relayStatus('ახალი დანიშნულება მიღებულია',false);}catch(e){relayApplying=false;relayStatus('Tesla-სთან კავშირი ვერ შედგა',true);}}
+function startExternalRoute(){if(!externalAutoStart||!s.dest||routePending||!reliableFix())return;if(Date.now()-lastRouteAt<1300){setTimeout(startExternalRoute,1400);return;}if(distance(fix.coord,s.dest.coord)<10){externalAutoStart=false;showNotice('საწყისი და დანიშნულება ძალიან ახლოსაა.',true);return;}externalRoutePending=true;calculateRoute(fix.coord,false);if(!routePending){externalRoutePending=false;setTimeout(startExternalRoute,1500);}}
+window.setExternalDestination=function(lat,lon,label){lat=Number(lat);lon=Number(lon);if(!finite(lat)||!finite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return false;discardRoute();externalAutoStart=true;externalRoutePending=false;s.dest={coord:point([lon,lat]),label:safeLabel(label||lat.toFixed(6)+', '+lon.toFixed(6))};s.manual=null;s.follow=true;s.gpsEnabled=true;s.zoom=Math.max(s.zoom,15);if(reliableFix())s.center=fix.coord.slice();else s.center=s.dest.coord.slice();setWatchMode(true);updateUI();schedule();saveNow();showNotice(reliableFix()?'დანიშნულება მიღებულია — მარშრუტი ითვლება…':'დანიშნულება მიღებულია — GPS-ის დაფიქსირებისთანავე დაიგეგმება მარშრუტი',false,4500);if(reliableFix())startExternalRoute();if(!relayApplying)publishRelayDestination(s.dest);return true;};
+$('generateRelay').onclick=function(){try{var pin='',b=new Uint8Array(32);while(pin.length<15){crypto.getRandomValues(b);for(var i=0;i<b.length&&pin.length<15;i++)if(b[i]<250)pin+=String(b[i]%10);}$('relayCode').value=pin;connectRelay(pin,true);}catch(e){relayStatus('კოდის შექმნა ვერ მოხერხდა',true);}};
+$('saveRelay').onclick=function(){connectRelay($('relayCode').value.trim(),true);};$('scanRelay').onclick=function(){if(window.AndroidRelayConfig)AndroidRelayConfig.startQrScan();};$('closePairQr').onclick=function(){$('pairQr').hidden=true;};$('pairQr').onclick=function(e){if(e.target===$('pairQr'))$('pairQr').hidden=true;};window.onPairingQrScanned=function(raw){var pin=String(raw||'').trim();if(!validRelayPin(pin)){relayStatus('QR-ში უნდა იყოს ზუსტად 15 ციფრი',true);return;}$('relayCode').value=pin;connectRelay(pin,false).then(function(){$('settings').hidden=true;});};setInterval(pollRelay,1500);
+$('settingsBtn').onclick=openSettings;$('closeSettings').onclick=function(){$('settings').hidden=true;};$('settings').onclick=function(e){if(e.target===$('settings'))$('settings').hidden=true;};$('restoreDefaults').onclick=function(){$('tileUrl').value=DEFAULTS.tile;$('searchUrl').value=DEFAULTS.search;$('routeUrl').value=DEFAULTS.route;};$('reloadTiles').onclick=function(){clearTiles();$('settings').hidden=true;};$('saveSettings').onclick=function(){var tile=$('tileUrl').value.trim(),search=$('searchUrl').value.trim(),route=$('routeUrl').value.trim();if(!validService(tile)||!validService(search)||!validService(route)||!(/\{z\}/.test(tile)&&/\{x\}/.test(tile)&&/\{y\}/.test(tile))){$('diagnostics').textContent='შეიყვანე სწორი HTTPS მისამართები და რუკის {z}/{x}/{y} პარამეტრები.';return;}if(tile!==s.config.tile){s.config.tile=tile;clearTiles();}if(search!==s.config.search){searchCache=[];searchSerial++;if(searchRequest)searchRequest.abort();searchRequest=null;$('searchBtn').disabled=false;$('searchResults').hidden=true;}if(route!==s.config.route&&routePending){routeSerial++;if(routeRequest)routeRequest.abort();routeRequest=null;routePending=false;}s.config.search=search;s.config.route=route;s.gpsEnabled=$('gpsEnabled').checked;s.reroute=$('rerouteEnabled').checked;if(!s.gpsEnabled){fix=null;clearTimeout(fixExpiry);if(s.navigating)s.navigating=false;}setWatchMode(true);$('settings').hidden=true;updateUI();schedule();saveNow();};$('clearSession').onclick=function(){if(!confirm('გავასუფთავოთ შენახული მარშრუტი, ადგილები და პარამეტრები?'))return;skipSave=true;stopWatch();if(saveTimer)clearTimeout(saveTimer);saveTimer=null;try{localStorage.removeItem(KEY);localStorage.removeItem(ROUTE_KEY);localStorage.removeItem("tesla-last-real-fix");}catch(_){}location.reload();};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(!$('settings').hidden)$('settings').hidden=true;else if(pick)choosePick(pick);else closePointActions();}});window.addEventListener('resize',resize);window.addEventListener('pagehide',function(){saveNow();stopWatch();if(glMap||glLoading||flatMode)exit3D();});document.addEventListener('visibilitychange',function(){if(document.hidden){saveNow();stopWatch();if(glMap||glLoading||flatMode)exit3D();}else{resize();updateClock();setWatchMode();updateUI();schedule();}});
+fromStore();try{relayPin=localStorage.getItem('tesla-relay-pin')||'';relayLastSeen=localStorage.getItem('tesla-relay-last-seen')||'';if(validRelayPin(relayPin))relayDigest(relayPin).then(function(c){relayCode=c;pollRelay();startRelayPresence();}).catch(function(e){relayStatus('Firebase კოდი ვერ ჩაიტვირთა',true);});}catch(_){}try{var previousFix=JSON.parse(localStorage.getItem('tesla-last-real-fix')||'null');if(s.gpsEnabled&&previousFix&&validCoord(previousFix.coord)&&finite(previousFix.timestamp)&&Date.now()-previousFix.timestamp<86400000){fix=previousFix;fix.restored=true;fix.timestamp=Math.min(fix.timestamp,Date.now()-31000);}}catch(_){}if(s.route){buildRouteData();}setTheme();resize();updateClock();setInterval(function(){if(!document.hidden)updateClock();},60000);updateUI();setWatchMode();schedule();try{var extParams=new URLSearchParams(location.search),relayParam=extParams.get('relay');if(relayParam&&validRelayPin(relayParam)){relayPin=relayParam;localStorage.setItem('tesla-relay-pin',relayPin);relayDigest(relayPin).then(function(c){relayCode=c;pollRelay();startRelayPresence();}).catch(function(){});}var extLat=extParams.get('lat'),extLon=extParams.get('lon');if(extLat!==null&&extLon!==null)window.setExternalDestination(Number(extLat),Number(extLon),extParams.get('label'));}catch(_){}
+})();
+</script>
+</body>
+</html>
+ : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+
+</script>
 <script>
 (function(){'use strict';
 var VERSION=1, KEY='tesla-lite-map-v1', ROUTE_KEY='tesla-lite-map-route-v1', TILE=256, MIN_Z=3, MAX_Z=18, MAX_LAT=85.05112878, R=6371008.8, DEG=Math.PI/180;
